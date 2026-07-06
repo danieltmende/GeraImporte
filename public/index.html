@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GeraImporte — ToqueFácil → CifrasLetras</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --border: #2d3348;
+      --text: #e8eaef;
+      --muted: #8b93a7;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --success: #22c55e;
+      --error: #ef4444;
+      --warn: #f59e0b;
+      --skip: #6b7280;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    .container { max-width: 760px; margin: 0 auto; }
+
+    header { text-align: center; margin-bottom: 1.5rem; }
+    header h1 { font-size: 1.75rem; font-weight: 600; margin-bottom: 0.35rem; }
+    header p { color: var(--muted); font-size: 0.95rem; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .card h2 {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 0.75rem;
+    }
+
+    .steps {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .step {
+      flex: 1;
+      min-width: 140px;
+      padding: 0.6rem 0.75rem;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .step.active { border-color: var(--accent); color: var(--accent); }
+    .step.done { border-color: var(--success); color: var(--success); }
+
+    .session-status {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+      font-size: 0.9rem;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .dot.open { background: var(--warn); }
+    .dot.ok { background: var(--success); }
+    .dot.err { background: var(--error); }
+
+    .preview-wrap {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      margin-bottom: 1rem;
+      min-height: 200px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .preview-wrap img {
+      width: 100%;
+      display: block;
+    }
+
+    .preview-placeholder {
+      color: var(--muted);
+      font-size: 0.85rem;
+      padding: 2rem;
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.75rem;
+    }
+
+    .btn {
+      flex: 1;
+      min-width: 160px;
+      padding: 0.85rem 1rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+    }
+
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover:not(:disabled) { border-color: var(--accent); }
+
+    .btn-start {
+      width: 100%;
+      padding: 1rem 1.5rem;
+      font-size: 1.1rem;
+      margin-top: 0.5rem;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .stat {
+      text-align: center;
+      padding: 0.75rem;
+      background: var(--bg);
+      border-radius: 8px;
+    }
+
+    .stat-value { font-size: 1.5rem; font-weight: 700; color: var(--accent); }
+    .stat-label { font-size: 0.75rem; color: var(--muted); margin-top: 0.2rem; }
+
+    .phase {
+      text-align: center;
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 1rem;
+      min-height: 1.25rem;
+    }
+
+    .phase.running { color: var(--accent); }
+    .phase.done { color: var(--success); }
+    .phase.error { color: var(--error); }
+
+    .hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+      line-height: 1.45;
+      margin-top: 0.75rem;
+    }
+
+    #logBox {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      height: 280px;
+      overflow-y: auto;
+      padding: 0.75rem 1rem;
+      font-family: Consolas, "Cascadia Mono", monospace;
+      font-size: 0.82rem;
+      line-height: 1.55;
+    }
+
+    .log-line { white-space: pre-wrap; word-break: break-word; }
+    .log-line.info { color: var(--text); }
+    .log-line.success { color: var(--success); }
+    .log-line.error { color: var(--error); }
+    .log-line.warn { color: var(--warn); }
+    .log-line.skip { color: var(--skip); }
+    .log-line.progress { color: var(--accent); }
+    .log-time { color: var(--muted); margin-right: 0.5rem; }
+
+    .output-path {
+      margin-top: 0.75rem;
+      font-size: 0.78rem;
+      color: var(--muted);
+      word-break: break-all;
+    }
+
+    @media (max-width: 520px) {
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .btn-row { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>GeraImporte</h1>
+      <p id="appVersion">Carregando...</p>
+    </header>
+
+    <div class="card">
+      <h2>1. Login no ToqueFácil</h2>
+
+      <div class="steps">
+        <div class="step" id="step1">① Abrir site</div>
+        <div class="step" id="step2">② Fazer login</div>
+        <div class="step" id="step3">③ Verificar sessão</div>
+      </div>
+
+      <div class="session-status">
+        <span class="dot" id="sessionDot"></span>
+        <span id="sessionText">Navegador não aberto</span>
+      </div>
+
+      <div class="preview-wrap" id="previewWrap">
+        <div class="preview-placeholder" id="previewPlaceholder">
+          Clique em <strong>Abrir ToqueFácil</strong> — uma janela do navegador abrirá para você fazer login.<br>
+          A visualização do site aparecerá aqui.
+        </div>
+        <img id="previewImg" alt="Visualização do ToqueFácil" hidden>
+      </div>
+
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" id="openBtn">Abrir ToqueFácil</button>
+        <button type="button" class="btn btn-secondary" id="checkBtn" disabled>Verificar login</button>
+      </div>
+
+      <p class="hint">
+        O navegador aberto é exclusivo do GeraImporte — não interfere no seu Chrome habitual.
+        Após fazer login, clique em <strong>Verificar login</strong> e depois em <strong>Iniciar importação</strong>.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>2. Importar músicas</h2>
+
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-value" id="statCollected">0</div>
+          <div class="stat-label">Coletadas</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value" id="statSkipped">0</div>
+          <div class="stat-label">Puladas</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value" id="statErrors">0</div>
+          <div class="stat-label">Erros</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value" id="statTotal">0</div>
+          <div class="stat-label">No arquivo</div>
+        </div>
+      </div>
+
+      <div class="phase" id="phase">Faça login antes de importar</div>
+
+      <button type="button" class="btn btn-primary btn-start" id="startBtn" disabled>
+        Iniciar importação
+      </button>
+
+      <p class="output-path" id="outputPath"></p>
+    </div>
+
+    <div class="card">
+      <h2>Progresso</h2>
+      <div id="logBox" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <script>
+    const openBtn = document.getElementById('openBtn');
+    const checkBtn = document.getElementById('checkBtn');
+    const startBtn = document.getElementById('startBtn');
+    const logBox = document.getElementById('logBox');
+    const phaseEl = document.getElementById('phase');
+    const outputPath = document.getElementById('outputPath');
+    const sessionDot = document.getElementById('sessionDot');
+    const sessionText = document.getElementById('sessionText');
+    const previewImg = document.getElementById('previewImg');
+    const previewPlaceholder = document.getElementById('previewPlaceholder');
+    const step1 = document.getElementById('step1');
+    const step2 = document.getElementById('step2');
+    const step3 = document.getElementById('step3');
+
+    const statCollected = document.getElementById('statCollected');
+    const statSkipped = document.getElementById('statSkipped');
+    const statErrors = document.getElementById('statErrors');
+    const statTotal = document.getElementById('statTotal');
+
+    let running = false;
+    let sessionOpen = false;
+    let sessionLoggedIn = false;
+    let previewTimer = null;
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function appendLog(entry) {
+      const line = document.createElement('div');
+      line.className = `log-line ${entry.level || 'info'}`;
+      line.innerHTML = `<span class="log-time">${entry.time || ''}</span>${escapeHtml(entry.message || '')}`;
+      logBox.appendChild(line);
+      logBox.scrollTop = logBox.scrollHeight;
+    }
+
+    function updateSessionUI(status) {
+      sessionOpen = status.open;
+      sessionLoggedIn = status.loggedIn;
+
+      sessionDot.className = 'dot';
+      if (status.loggedIn) {
+        sessionDot.classList.add('ok');
+        sessionText.textContent = status.message || 'Sessão autenticada';
+        step1.classList.add('done');
+        step2.classList.add('done');
+        step3.classList.add('done');
+        startBtn.disabled = running;
+        phaseEl.textContent = running ? phaseEl.textContent : 'Pronto para importar';
+      } else if (status.open) {
+        sessionDot.classList.add('open');
+        sessionText.textContent = status.message || 'Navegador aberto — faça login';
+        step1.classList.add('done');
+        step2.classList.add('active');
+        step3.classList.remove('done');
+        startBtn.disabled = true;
+        if (!running) phaseEl.textContent = 'Faça login e clique em Verificar login';
+      } else {
+        sessionText.textContent = status.message || 'Navegador não aberto';
+        step1.classList.remove('done', 'active');
+        step2.classList.remove('done', 'active');
+        step3.classList.remove('done');
+        checkBtn.disabled = true;
+        startBtn.disabled = true;
+        stopPreview();
+        if (!running) phaseEl.textContent = 'Abra o ToqueFácil para começar';
+      }
+
+      checkBtn.disabled = !sessionOpen || running;
+      openBtn.disabled = running;
+    }
+
+    function updateStats(stats) {
+      if (stats.collected != null) statCollected.textContent = stats.collected;
+      if (stats.skipped != null) statSkipped.textContent = stats.skipped;
+      if (stats.errors != null) statErrors.textContent = stats.errors;
+      if (stats.songCount != null && stats.phase !== 'coletando') statTotal.textContent = stats.songCount;
+      if (stats.total != null && stats.phase === 'coletando') {
+        statTotal.textContent = stats.current != null ? `${stats.current}/${stats.total}` : stats.total;
+      }
+
+      const phase = stats.phase || 'aguardando';
+      phaseEl.className = 'phase';
+
+      if (stats.running || running) {
+        phaseEl.classList.add('running');
+        if (phase === 'coletando') {
+          phaseEl.textContent = stats.current
+            ? `Coletando... (${stats.current}/${stats.total || '?'})`
+            : 'Coletando músicas...';
+        } else {
+          phaseEl.textContent = 'Iniciando...';
+        }
+        startBtn.disabled = true;
+        startBtn.textContent = 'Importando...';
+      } else if (phase === 'concluido') {
+        phaseEl.classList.add('done');
+        phaseEl.textContent = 'Importação concluída';
+        startBtn.textContent = 'Iniciar importação';
+        running = false;
+        startBtn.disabled = !sessionLoggedIn;
+      } else if (phase === 'erro') {
+        phaseEl.classList.add('error');
+        phaseEl.textContent = (stats.error || 'Erro').split('\n')[0];
+        startBtn.textContent = 'Iniciar importação';
+        running = false;
+        startBtn.disabled = !sessionLoggedIn;
+      }
+    }
+
+    function startPreview() {
+      stopPreview();
+      previewTimer = setInterval(async () => {
+        if (!sessionOpen) return;
+        try {
+          const res = await fetch('/api/session/preview');
+          if (res.status === 204) return;
+          const blob = await res.blob();
+          previewImg.src = URL.createObjectURL(blob);
+          previewImg.hidden = false;
+          previewPlaceholder.hidden = true;
+        } catch { /* ignore */ }
+      }, 2000);
+    }
+
+    function stopPreview() {
+      if (previewTimer) clearInterval(previewTimer);
+      previewTimer = null;
+      previewImg.hidden = true;
+      previewPlaceholder.hidden = false;
+    }
+
+    function connectEvents() {
+      const source = new EventSource('/api/events');
+
+      source.addEventListener('log', (e) => appendLog(JSON.parse(e.data)));
+      source.addEventListener('stats', (e) => updateStats(JSON.parse(e.data)));
+      source.addEventListener('session', (e) => {
+        const status = JSON.parse(e.data);
+        updateSessionUI(status);
+        if (status.open) startPreview();
+      });
+      source.addEventListener('done', () => {
+        running = false;
+        startBtn.textContent = 'Iniciar importação';
+        startBtn.disabled = !sessionLoggedIn;
+        loadStatus();
+      });
+      source.onerror = () => {
+        setTimeout(connectEvents, 3000);
+        source.close();
+      };
+    }
+
+    async function loadStatus() {
+      try {
+        const res = await fetch('/api/status');
+        const data = await res.json();
+        running = data.running;
+        updateSessionUI(data.session || {});
+        if (data.session?.open) startPreview();
+        updateStats({
+          collected: data.stats?.collected ?? 0,
+          skipped: data.stats?.skipped ?? 0,
+          errors: data.stats?.errors ?? 0,
+          songCount: data.songCount ?? 0,
+          running: data.running,
+          phase: data.running ? 'coletando' : 'aguardando',
+        });
+        if (data.outputFile) outputPath.textContent = `Arquivo: ${data.outputFile}`;
+        const ver = document.getElementById('appVersion');
+        if (ver && data.version) {
+          ver.textContent = `v${data.version} — perfil: ${data.session?.profileDir || '?'}`;
+          if (data.session?.profileDir?.includes('Google\\Chrome\\User Data')) {
+            ver.style.color = 'var(--error)';
+            ver.textContent += ' (ERRO: perfil antigo! Reinicie com iniciar.bat)';
+          }
+        }
+      } catch {
+        phaseEl.textContent = 'Aguardando servidor...';
+      }
+    }
+
+    openBtn.addEventListener('click', async () => {
+      openBtn.disabled = true;
+      openBtn.textContent = 'Abrindo navegador...';
+      appendLog({ time: new Date().toLocaleTimeString('pt-BR'), level: 'info', message: 'Abrindo navegador... aguarde até 30 segundos.' });
+      try {
+        const res = await fetch('/api/session/open', { method: 'POST' });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Erro ao abrir');
+        updateSessionUI(data);
+        startPreview();
+        appendLog({ time: new Date().toLocaleTimeString('pt-BR'), level: 'info', message: data.message || 'Navegador aberto.' });
+      } catch (err) {
+        appendLog({ time: new Date().toLocaleTimeString('pt-BR'), level: 'error', message: String(err.message || err) });
+      } finally {
+        openBtn.disabled = running;
+        openBtn.textContent = 'Abrir ToqueFácil';
+      }
+    });
+
+    checkBtn.addEventListener('click', async () => {
+      checkBtn.disabled = true;
+      try {
+        const res = await fetch('/api/session/check', { method: 'POST' });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Erro ao verificar');
+        updateSessionUI(data);
+        appendLog({
+          time: new Date().toLocaleTimeString('pt-BR'),
+          level: data.loggedIn ? 'success' : 'warn',
+          message: data.message,
+        });
+      } catch (err) {
+        appendLog({ time: new Date().toLocaleTimeString('pt-BR'), level: 'error', message: String(err.message || err) });
+      } finally {
+        checkBtn.disabled = !sessionOpen || running;
+      }
+    });
+
+    startBtn.addEventListener('click', async () => {
+      if (running || !sessionLoggedIn) return;
+      running = true;
+      startBtn.disabled = true;
+      startBtn.textContent = 'Importando...';
+      phaseEl.textContent = 'Iniciando...';
+      phaseEl.className = 'phase running';
+
+      try {
+        const res = await fetch('/api/start', { method: 'POST' });
+        const data = await res.json();
+        if (!res.ok) {
+          appendLog({ time: new Date().toLocaleTimeString('pt-BR'), level: 'error', message: data.error || 'Erro ao iniciar' });
+          running = false;
+          startBtn.disabled = !sessionLoggedIn;
+          startBtn.textContent = 'Iniciar importação';
+        }
+      } catch (err) {
+        appendLog({ time: new Date().toLocaleTimeString('pt-BR'), level: 'error', message: String(err) });
+        running = false;
+        startBtn.disabled = !sessionLoggedIn;
+        startBtn.textContent = 'Iniciar importação';
+      }
+    });
+
+    loadStatus();
+    connectEvents();
+  </script>
+</body>
+</html>

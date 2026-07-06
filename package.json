@@ -1,0 +1,18 @@
+{
+  "name": "geraimporte",
+  "version": "1.0.0",
+  "description": "Importa músicas do ToqueFácil para JSON do CifrasLetras",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.mjs",
+    "scrape": "node src/scrape.mjs",
+    "inspect": "node scripts/inspect-auth.mjs"
+  },
+  "keywords": ["toquefacil", "cifras", "import", "playwright"],
+  "author": "Daniel Torres Mendes",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^5.1.0",
+    "playwright": "^1.58.2"
+  }
+}
